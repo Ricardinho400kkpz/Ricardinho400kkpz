@@ -1,0 +1,45 @@
+name: Build SAMP MENU APK
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extrair o projeto
+        run: unzip -q samp-menu-ricardo-modz.zip
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar SDK 35, NDK 25.1.8937393 e CMake
+        run: |
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;25.1.8937393" "cmake;3.22.1"
+
+      - name: Compilar APK debug
+        working-directory: samp-menu-ricardo-modz
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - name: Enviar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: SAMP-MENU-RICARDO-MODZ-apk
+          path: samp-menu-ricardo-modz/app/build/outputs/apk/debug/*.apk
+
+      - name: Enviar log se falhar
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: samp-menu-ricardo-modz/build.log
