@@ -33,6 +33,19 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon --stacktrace 2>&1 | tee build.log
 
+      - name: Verificar APK
+        working-directory: samp-menu-ricardo-modz
+        run: |
+          APK=app/build/outputs/apk/debug/alyn_sampmobile.apk
+          BT=$ANDROID_HOME/build-tools/35.0.0
+          ls -la $APK
+          echo "=== ASSINATURA ==="
+          $BT/apksigner verify --verbose $APK || true
+          echo "=== PACOTE ==="
+          $BT/aapt2 dump badging $APK | head -15 || true
+          echo "=== BIBLIOTECAS ==="
+          unzip -l $APK | grep -E "lib/|classes" | head -30
+
       - name: Enviar APK
         uses: actions/upload-artifact@v4
         with:
